@@ -24,13 +24,13 @@ COPY --from=composer/composer:latest /usr/bin/composer /usr/bin/composer
 # 引入 install-php-extensions 脚本 方便容器内安装扩展
 COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
 
-# 引入 docker-entrypoint 脚本 清理残留 socket 文件
-ADD ./config/extensions/docker-entrypoint /usr/local/bin/
+# 入口脚本在启动前清理残留的 PHP-FPM socket
+COPY ./scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-RUN chmod +x /usr/local/bin/docker-entrypoint \
-    && apk add --no-cache --virtual .dos-deps dos2unix \
-    # 修改换行格式 将 Windows 下 CRLF 转换成 LF \
-    && dos2unix /usr/local/bin/docker-entrypoint \
+# 将 Windows 的 CRLF 转换为 LF，并为入口脚本设置执行权限
+RUN apk add --no-cache --virtual .dos-deps dos2unix \
+    && dos2unix /usr/local/bin/docker-entrypoint.sh \
+    && chmod +x /usr/local/bin/docker-entrypoint.sh \
     && apk del .dos-deps
 
 # 更新包索引 安装扩展
@@ -96,5 +96,5 @@ RUN apk update && apk upgrade \
 RUN apk add --no-cache --repository https://${CONTAINER_PACKAGE_URL}/alpine/v3.13/community gnu-libiconv=1.15-r3
 ENV LD_PRELOAD /usr/lib/preloadable_libiconv.so php
 
-ENTRYPOINT ["docker-entrypoint"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["supervisord", "-c", "/etc/supervisord.conf", "-n"]
