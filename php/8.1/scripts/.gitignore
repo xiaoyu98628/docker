@@ -4,5 +4,5 @@
 # 排除 .gitignore 文件
 !.gitignore
 
-# 排除 docker-entrypoint 文件
-!docker-entrypoint
+# 排除 docker-entrypoint.sh 文件
+!docker-entrypoint.sh

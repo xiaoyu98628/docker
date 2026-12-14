@@ -1,5 +1,7 @@
 # PHP 容器问题说明
 
+各版本的 `scripts/docker-entrypoint.sh` 会在容器启动时清理本版本残留的 PHP-FPM socket，然后执行传入的命令。构建时，Dockerfile 将脚本复制到 `/usr/local/bin/docker-entrypoint.sh`，用 `dos2unix` 转换换行符并设置执行权限。修改脚本后需要重新构建镜像并重建对应容器。
+
 ## 1 php项目挂载
 打开项目跟目录的`.env` 文件，修改即可
  ```

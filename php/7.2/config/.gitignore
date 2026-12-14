@@ -4,10 +4,6 @@
 # 排除 .gitignore 文件
 !.gitignore
 
-# 排除 extensions 文件
-!extensions
-!extensions/**
-
 # 排除 php-fpm.d 文件
 !php-fpm.d
 !php-fpm.d/**

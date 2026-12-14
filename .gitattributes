@@ -1,5 +1,2 @@
 # Shell 脚本在所有平台使用 LF 换行符
 *.sh text eol=lf
-
-# PHP 入口脚本没有 .sh 后缀，同样固定为 LF
-**/docker-entrypoint text eol=lf
