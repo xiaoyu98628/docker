@@ -24,14 +24,10 @@
 !data
 !data/**
 
-# 排除 init 文件
-!init
-!init/**
-
 # 排除 logs 文件
 !logs
 !logs/**
 
-# 排除 script 文件
-!script
-!script/**
+# 排除 scripts 文件
+!scripts
+!scripts/**

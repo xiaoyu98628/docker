@@ -4,5 +4,6 @@
 # 排除 .gitignore 文件
 !.gitignore
 
-# 排除 01-user-grants.sh 文件
+# 保留容器入口和首次初始化授权脚本
+!docker-entrypoint.sh
 !01-user-grants.sh
