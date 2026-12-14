@@ -83,6 +83,9 @@
 # 排除 .editorconfig 文件
 !.editorconfig
 
+# 排除 .gitattributes 文件
+!.gitattributes
+
 # 排除 compose.sample.yml 文件
 !compose.sample.yml
 
