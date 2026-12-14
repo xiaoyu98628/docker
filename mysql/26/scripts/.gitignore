@@ -4,5 +4,5 @@
 # 排除 .gitignore 文件
 !.gitignore
 
-# 排除 entrypoint.sh 文件
-!entrypoint.sh
+# 排除初始化授权脚本
+!01-user-grants.sh

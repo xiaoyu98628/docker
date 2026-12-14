@@ -5,7 +5,6 @@ services:
       dockerfile: Dockerfile
       args:
         TZ: ${TZ}
-        MYSQL_USER: ${MYSQL_USER}
     container_name: mysql26
     restart: always
     privileged: true
@@ -14,7 +13,7 @@ services:
     volumes:
       - "./config/my.cnf:/etc/my.cnf:ro"           # 配置文件
       - "./config/conf.d:/etc/mysql/conf.d:ro"     # 配置文件
-      - "./init:/docker-entrypoint-initdb.d"       # 初始化自定义数据库、用户和权限
+      - "./scripts/01-user-grants.sh:/docker-entrypoint-initdb.d/01-user-grants.sh:rw" # 初始化用户权限
       - "./data:/var/lib/mysql"                    # 数据库文件
       - "./logs:/var/log/mysql"                    # 日志文件
     environment:

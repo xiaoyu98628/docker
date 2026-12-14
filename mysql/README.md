@@ -10,7 +10,7 @@ chmod -R 777 ./26/logs
 重启即可
 
 ## 2 mysql 密码问题
-当前mysql容器提供两个账户，`root账户`，默认在容器内部访问 `admin账户` 默认权限不足
+当前 MySQL 容器提供两个账户：`root` 账户默认只允许在容器内部访问，`admin` 开发账户在首次初始化时自动获得全库权限。
 ```dotenv
 # +--------------+
 # mysql Related Configuration
@@ -26,7 +26,14 @@ MYSQL_PASSWORD=admin
 - `MYSQL_USER` 新建账户 `admin` 用户名
 - `MYSQL_PASSWORD` 新建账户 `admin` 对应的密码
 
-## 3 权限问题
+## 3 权限与初始化
+MySQL 8、9、26 均使用官方入口脚本完成初始化：
+
+- `scripts/01-user-grants.sh`：单独挂载到 `/docker-entrypoint-initdb.d/01-user-grants.sh`，为 `MYSQL_USER` 指定的开发账户授予全库权限。
+- `scripts/` 中的其他脚本不会自动挂载或执行。
+
+初始化脚本仅在数据目录尚未初始化时执行。已有数据库不会因重启容器或修改 `.env` 自动更新账户、密码和权限。
+
 如需修改权限，对照下面命令修改
 ```sql
 -- privileges：用户的操作权限，如SELECT，INSERT，UPDATE等，如果要授予所的权限则使用ALL
