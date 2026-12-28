@@ -42,6 +42,7 @@ RUN apk update && apk upgrade \
             && for PHP_EXTENSION in $(printf '%s' "${PHP_EXTENSIONS}" | tr ',' ' '); do \
                 case "${PHP_EXTENSION}" in \
                     swoole) PHP_EXTENSION="swoole-6.1.7" ;; \
+                    mongodb) PHP_EXTENSION="mongodb-2.5.11" ;; \
                     protobuf) PHP_EXTENSION="protobuf-4.29.6" ;; \
                 esac; \
                 PHP_EXTENSION_LIST="${PHP_EXTENSION_LIST} ${PHP_EXTENSION}"; \
