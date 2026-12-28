@@ -522,7 +522,7 @@ jobs:
           mkdir -p /tmp/project
       - name: 构建 PHP 8.6 镜像
         working-directory: php/8.6
-        run: docker compose build --no-cache
+        run: docker compose build --pull --no-cache php86
       - name: 验证镜像
         working-directory: php/8.6
         run: |
