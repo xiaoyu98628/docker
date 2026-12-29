@@ -137,7 +137,7 @@
 ## 🙏 致谢
 站在巨人的肩膀上。我们衷心感谢以下项目：
 * 搭建参考 **yeszao/dnmp** 仓库：<a href="https://github.com/yeszao/dnmp" target="_blank"> https://github.com/yeszao/dnmp </a>
-* 感谢 **docker-php-extension-installer** 快速安装PHP扩展脚本：<a href="https://github.com/mlocati/docker-php-extension-installer" target="_blank"> https://github.com/mlocati/docker-php-extension-installer </a>
+* 感谢 [**install-php-extensions**](https://github.com/mlocati/install-php-extensions) 提供 PHP 扩展安装工具，配置方法见 [PHP 使用说明](php/README.md)。
 * 感谢 **acme.sh** 实现ACME客户端协议的纯Unix shell脚本：<a href="https://github.com/acmesh-official/acme.sh" target="_blank"> https://github.com/acmesh-official/acme.sh </a>
 * 感谢 **docker-nginx** 容器自动申请ssl证书脚本：<a href="https://github.com/xiaojun207/docker-nginx" target="_blank"> https://github.com/xiaojun207/docker-nginx </a>
 

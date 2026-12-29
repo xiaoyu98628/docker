@@ -1,31 +1,25 @@
-## Docker php安装扩展步骤
+# 在 Docker 中安装 PHP 扩展
 
-### Docker 中的PHP容器安装扩展的方式有
-* 通过pecl方式安装
-* 通过php 容器中自带的几个特殊命令来安装，这些特殊命令可以在Dockerfile中的RUN命令中进行使用。
+## 在项目中配置扩展
 
-这里，我们主要讨论的是第二种方案，如何通过PHP容器中的几个特殊命令来安装PHP扩展
+要在重建容器后保留扩展，请编辑对应 PHP 版本的 `.env`，将扩展名加入 `PHP_EXTENSIONS`，然后重新构建镜像并重建容器。软件源设置、版本锁定和重建命令见 [PHP 容器使用说明](../README.md#2-配置-alpine-软件源和-php-扩展)。
 
-#### PHP中安装扩展有几个特殊的命令
-* docker-php-source
-* docker-php-ext-install
-* docker-php-ext-enable
-* docker-php-ext-configure
+如果只想临时测试一个扩展，可以在运行中的容器内使用 [install-php-extensions](https://github.com/mlocati/install-php-extensions)。例如，在项目根目录执行以下命令，给 `php82` 添加 `bcmath`。
 
-#### docker-php-source
-> 此命令，实际上就是在PHP容器中创建一个/usr/src/php的目录，里面放了一些自带的文件而已。我们就把它当作一个从互联网中下载下来的PHP扩展源码的存放目录即可。事实上，所有PHP扩展源码扩展存放的路径： /usr/src/php/ext 里面。
-
-格式：
-
-```shell script
-docker-php-source extract | delete
+```shell
+docker compose exec php82 install-php-extensions bcmath
+docker compose exec php82 php --ri bcmath
 ```
 
-参数说明：
-* extract : 创建并初始化 /usr/src/php目录
-* delete : 删除 /usr/src/php目录
+以上命令用 PHP CLI 检查扩展。已运行的 PHP-FPM 进程需要重启才能加载新增扩展。直接调用安装器时，如需[指定扩展版本](https://github.com/mlocati/install-php-extensions#specifying-the-versions)，使用 `扩展名:版本号` 的写法。
 
-案例：
+## 使用官方 PHP 镜像自带的命令
+
+需要手动编译扩展或定制编译参数时，可以使用[官方 PHP 镜像的辅助命令](https://github.com/docker-library/docs/blob/master/php/README.md#how-to-install-more-php-extensions)。以下示例中的扩展版本和路径取决于基础镜像。
+
+### docker-php-source
+
+`docker-php-source extract` 将 PHP 源码解压到 `/usr/src/php`，其中的 `ext` 目录包含内置扩展源码。`docker-php-source delete` 删除解压后的目录。
 
 ```shell script
 root@803cbcf702a4:/usr/src# ls -l
@@ -49,9 +43,9 @@ total 11896 #此时，将已创建 php 目录给删除了
 root@803cbcf702a4:/usr/src#
 ```
 
-#### docker-php-ext-enable
+### docker-php-ext-enable
 
-这个命令，就是用来启动 PHP扩展 的。使用pecl安装PHP扩展的时候，默认是没有启动这个扩展的，如果想要使用这个扩展必须要在php.ini这个配置文件中去配置一下才能使用这个PHP扩展。而 docker-php-ext-enable 这个命令则是自动给我们来启动PHP扩展的，不需要你去php.ini这个配置文件中去配置。
+`docker-php-ext-enable` 为已经安装的扩展写入加载配置。例如，使用 PECL 安装 Redis 扩展后，可以执行 `docker-php-ext-enable redis` 启用它。
 
 **案例**
 
@@ -72,7 +66,7 @@ root@517b9c67507a:/usr/local/etc/php# php -m | grep redis
 redis
 root@517b9c67507a:/usr/local/etc/php#
 
-#说明，php容器中默认是没有php.ini配置文件的,加载原理如下所示
+# 此示例使用未挂载 php.ini 的基础镜像。项目的 Compose 配置会挂载对应版本的 php.ini。
 
 root@517b9c67507a:/usr/local/etc/php# php -i | grep -A 5 php.ini
 Configuration File (php.ini) Path => /usr/local/etc/php
@@ -85,25 +79,18 @@ Additional .ini files parsed => /usr/local/etc/php/conf.d/docker-php-ext-redis.i
 root@517b9c67507a:/usr/local/etc/php#
 ```
 
-#### docker-php-ext-install
+### docker-php-ext-install
 
-这个命令，是用来安装并启动PHP扩展的。
-命令格式：
+`docker-php-ext-install` 从源码编译、安装并启用扩展。可以传入 `/usr/src/php/ext` 下的目录名或扩展源码的绝对路径。
 
 ```shell script
 docker-php-ext-install "源码包目录名"
 ```
 
-注意点：
-
-“源码包“需要放在 `/usr/src/php/ext` 下。默认情况下，PHP容器没有 `/usr/src/php`这个目录，需要使用 `docker-php-source extract`来生成。
-`docker-php-ext-install` 安装的扩展在安装完成后，会自动调用`docker-php-ext-enable`来启动安装的扩展。
-卸载扩展，直接删除/usr/local/etc/php/conf.d 对应的配置文件即可。
-
-案例
+下面演示手动安装 Redis 扩展的过程。移除 `conf.d` 中的加载配置会禁用扩展，扩展文件仍保留在容器中。
 
 ```shell script
-# 卸载redis 扩展
+# 禁用已加载的 Redis 扩展
 root@803cbcf702a4:/usr/local# rm -rf /usr/local/etc/php/conf.d/docker-php-ext-redis.ini
 root@803cbcf702a4:/usr/local# php -m 
 [PHP Modules]
@@ -119,7 +106,7 @@ zlib
 
 root@803cbcf702a4:/usr/local#
 
-#PHP容器默认是没有redis扩展的。所以我们通过docker-php-ext-install安装redis扩展
+# 在基础镜像中手动编译 Redis 扩展。本项目的 sample.env 已默认包含 redis。
 
 root@803cbcf702a4:/# curl -L -o /tmp/reids.tar.gz https://codeload.github.com/phpredis/phpredis/tar.gz/5.0.2
 
@@ -143,18 +130,11 @@ root@517b9c67507a:/tmp#
 
 ### docker-php-ext-configure
 
-一般都是需要跟 `docker-php-ext-install`搭配使用的。它的作用就是，当你安装扩展的时候，需要自定义配置时，就可以使用它来帮你做到。
-
-案例
+`docker-php-ext-configure` 用来指定编译选项。以下示例为 PHP 8.2 的 GD 扩展启用 FreeType、JPEG 和 WebP 支持。
 
 ```dockerfile
 FROM php:8.2-fpm-alpine
-RUN apk update \
-    # 相关依赖必须手动安装 \
-    && apk add --no-cache libjpeg-turbo-dev libwebp-dev libpng-dev freetype-dev \
-    # 安装扩展 \
-    && docker-php-ext-install -j$(nproc) iconv mcrypt \
-    # 如果安装的扩展需要自定义配置时 \
-    && docker-php-ext-configure gd --with-freetype-dir=/usr/include --with-jpeg-dir=/usr/include --with-png-dir=/usr/include --with-webp-dir=/usr/include \
-    && docker-php-ext-install -j$(nproc) gd
+RUN apk add --no-cache libjpeg-turbo-dev libwebp-dev libpng-dev freetype-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$(nproc)" gd
 ```

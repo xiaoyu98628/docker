@@ -11,49 +11,47 @@
 1. `.env` 文件中的 `PROJECT_DIRECTORY` 配置项，会被 `compose.yml` 文件中的 `volumes` 配置项所引用，从而实现项目跟目录的映射
 2. 方便nginx和php挂载同一项目
 
-## 2 安装PHP扩展常用命令
-1. 方法一：
-    * `docker-php-source`
-      > 此命令，实际上就是在PHP容器中创建一个`/usr/src/php`的目录，里面放了一些自带的文件而已。我们就把它当作一个从互联网中下载下来的PHP扩展源码的存放目录即可。事实上，所有PHP扩展源码扩展存放的路径： `/usr/src/php/ext` 里面。
-    * `docker-php-ext-install`
-      > 这个命令，就是用来启动 PHP扩展 的。我们使用pecl安装PHP扩展的时候，默认是没有启动这个扩展的，如果想要使用这个扩展必须要在php.ini这个配置文件中去配置一下才能使用这个PHP扩展。而 `docker-php-ext-enable` 这个命令则是自动给我们来启动PHP扩展的，不需要你去php.ini这个配置文件中去配置。
-    * `docker-php-ext-enable`
-      > 这个命令，是用来安装并启动PHP扩展的。命令格：`docker-php-ext-install "源码包目录名"`
-    * `docker-php-ext-configure`
-      > 一般都是需要跟 docker-php-ext-install搭配使用的。它的作用就是，当你安装扩展的时候，需要自定义配置时，就可以使用它来帮你做到。
-    * [**Docker容器里 PHP安装扩展**](readme/php-install-extensions.md)
-2. 方法二：
-    * 快速安装 PHP 扩展
-      ```shell
-       docker exec -it php82 sh
-       install-php-extensions redis
-       ```
-    * [**支持快速安装扩展列表**](https://github.com/mlocati/docker-php-extension-installer?tab=readme-ov-file#supported-php-extensions)
-      > <a href="https://github.com/mlocati/docker-php-extension-installer" target="_blank">**此扩展来自 docker-php-extension-installer 参考示例文件**</a>
-    >**注意：以上两种方式是在容器内安装扩展，容器删除，扩展也会随之删除，建议在镜像层安装扩展，在.env文件里添加对应的扩展，然后重新 `docker compose build php72` 构建镜像即可**
-    ```dotenv
-    # +--------------+
-    # PHP Related Configuration
-    # +--------------+
-    #
-    # +--------------------------------------------------------------------------------------------+
-    # Default installed:
-    #
-    # Core,ctype,curl,date,dom,fileinfo,filter,ftp,hash,iconv,json,libxml,mbstring,mysqlnd,openssl,pcre,PDO,
-    # pdo_sqlite,Phar,posix,readline,Reflection,session,SimpleXML,sodium,SPL,sqlite3,standard,tokenizer,xml,
-    # xmlreader,xmlwriter,zlib
-    #
-    # Available PHP_EXTENSIONS:
-    #
-    # pdo_mysql,pcntl,mysqli,exif,bcmath,opcache,gettext,gd,sockets,shmop,intl,bz2,soap,zip,sysvmsg,sysvsem,
-    # sysvshm,xsl,calendar,tidy,snmp,
-    # amqp,apcu,rdkafka,redis,swoole,memcached,xdebug,mongodb,protobuf,grpc,xlswriter,igbinary,imagick,psr,
-    # phalcon,mcrypt,yaml
-    #
-    # You can let it empty to avoid installing any extensions,
-    # +--------------------------------------------------------------------------------------------+
-    PHP_EXTENSIONS=pdo_mysql,opcache,redis,gd,mongodb
-    ```
+## 2 配置 Alpine 软件源和 PHP 扩展
+
+以 PHP 8.2 为例，编辑 `php/8.2/.env`。首次配置时，将 [`php/8.2/sample.env`](8.2/sample.env) 复制为同目录下的 `.env`。其他版本使用各自目录下的 `.env`。
+
+```dotenv
+CONTAINER_PACKAGE_URL=mirrors.aliyun.com
+PHP_EXTENSIONS=pdo_mysql,opcache,redis,gd,mongodb
+```
+
+### Alpine 软件源
+
+`CONTAINER_PACKAGE_URL` 只填镜像站域名，例如 `mirrors.aliyun.com` 或 `mirrors.ustc.edu.cn`。省略协议、路径和末尾的斜杠。Dockerfile 在构建时改写 `/etc/apk/repositories`，保留原协议、Alpine 版本及仓库名。
+
+| 基础镜像中的地址 | 使用阿里云镜像后 |
+| --- | --- |
+| `https://dl-cdn.alpinelinux.org/alpine/v3.21/main` | `https://mirrors.aliyun.com/alpine/v3.21/main` |
+| `https://cdn.alpinelinux.org/v3.25/community` | `https://mirrors.aliyun.com/alpine/v3.25/community` |
+
+- **PHP 7.2～7.4、8.0～8.1** 还需要从指定镜像站的 `/alpine/v3.13/community` 安装 `gnu-libiconv`，请保留有效域名。
+- **PHP 8.2～8.6** 可将 `CONTAINER_PACKAGE_URL` 留空，沿用基础镜像的默认软件源。
+
+Composer 的镜像由 `COMPOSER_IMAGE_URL` 单独配置。
+
+### PHP 扩展
+
+所有版本均从 `ghcr.io/mlocati/install-php-extensions:latest` 复制 [install-php-extensions](https://github.com/mlocati/install-php-extensions)。在 `PHP_EXTENSIONS` 中用英文逗号分隔扩展名，留空可跳过额外扩展的安装。
+
+PHP 7.2～7.4、8.0～8.1 的 Dockerfile 会为部分扩展指定版本。例如 [PHP 8.1](8.1/Dockerfile) 会把 `mongodb` 转为 `mongodb:2.5.11`。在 `.env` 里只填扩展名即可。添加扩展前可查阅[各 PHP 版本支持的扩展](https://github.com/mlocati/install-php-extensions#supported-php-extensions)。
+
+### 重新构建并验证
+
+确认根目录的 `compose.yml` 已引入 `php/8.2/compose.yml`，然后在项目根目录执行以下命令。`--pull` 会检查基础镜像和安装器镜像是否有更新。
+
+```shell
+docker compose build --pull php82
+docker compose up -d --no-deps php82
+docker compose exec php82 cat /etc/apk/repositories
+docker compose exec php82 php -m
+```
+
+临时安装和手动编译的方法见 [PHP 扩展安装说明](readme/php-install-extensions.md)。
 
 ## 3 composer 的使用
 1. composer 查看全局设置
