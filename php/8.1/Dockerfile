@@ -13,16 +13,18 @@ ARG TZ
 
 ENV EXTENSIONS=",${PHP_EXTENSIONS},"
 
-# 资源替换 更换镜像
-RUN if [ -n "${CONTAINER_PACKAGE_URL}" ]; then sed -i "s/dl-cdn.alpinelinux.org/${CONTAINER_PACKAGE_URL}/g" /etc/apk/repositories; fi
+# 兼容 Alpine 新旧软件源地址，保留版本和仓库路径
+RUN if [ -n "${CONTAINER_PACKAGE_URL}" ]; then \
+        sed -i -E "s|://(dl-)?cdn\.alpinelinux\.org/(alpine/)?|://${CONTAINER_PACKAGE_URL}/alpine/|g" /etc/apk/repositories; \
+    fi
 
 # 修改时间
 RUN if [ -n "${TZ}" ]; then apk add --no-cache --virtual .fetch-deps tzdata && cp -r "/usr/share/zoneinfo/${TZ}" /etc/localtime && echo "${TZ}" > /etc/timezone && apk del .fetch-deps; fi
 
 # 引入 composer
 COPY --from=composer/composer:latest /usr/bin/composer /usr/bin/composer
-# 引入 install-php-extensions 脚本 方便容器内安装扩展
-COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
+# 引入最新版 install-php-extensions，跟进 PHP 8.1 扩展支持
+COPY --from=ghcr.io/mlocati/install-php-extensions:latest /usr/bin/install-php-extensions /usr/local/bin/
 
 # 入口脚本在启动前清理残留的 PHP-FPM socket
 COPY ./scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
@@ -41,9 +43,9 @@ RUN apk update && apk upgrade \
             && PHP_EXTENSION_LIST="" \
             && for PHP_EXTENSION in $(printf '%s' "${PHP_EXTENSIONS}" | tr ',' ' '); do \
                 case "${PHP_EXTENSION}" in \
-                    swoole) PHP_EXTENSION="swoole-6.1.7" ;; \
-                    mongodb) PHP_EXTENSION="mongodb-2.5.11" ;; \
-                    protobuf) PHP_EXTENSION="protobuf-4.29.6" ;; \
+                    swoole) PHP_EXTENSION="swoole:6.1.7" ;; \
+                    mongodb) PHP_EXTENSION="mongodb:2.5.11" ;; \
+                    protobuf) PHP_EXTENSION="protobuf:4.29.6" ;; \
                 esac; \
                 PHP_EXTENSION_LIST="${PHP_EXTENSION_LIST} ${PHP_EXTENSION}"; \
             done \

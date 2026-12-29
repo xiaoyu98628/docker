@@ -13,16 +13,18 @@ ARG TZ
 
 ENV EXTENSIONS=",${PHP_EXTENSIONS},"
 
-# 资源替换 更换镜像
-RUN if [ -n "${CONTAINER_PACKAGE_URL}" ]; then sed -i "s/dl-cdn.alpinelinux.org/${CONTAINER_PACKAGE_URL}/g" /etc/apk/repositories; fi
+# 兼容 Alpine 新旧软件源地址，保留版本和仓库路径
+RUN if [ -n "${CONTAINER_PACKAGE_URL}" ]; then \
+        sed -i -E "s|://(dl-)?cdn\.alpinelinux\.org/(alpine/)?|://${CONTAINER_PACKAGE_URL}/alpine/|g" /etc/apk/repositories; \
+    fi
 
 # 修改时间
 RUN if [ -n "${TZ}" ]; then apk add --no-cache --virtual .fetch-deps tzdata && cp -r "/usr/share/zoneinfo/${TZ}" /etc/localtime && echo "${TZ}" > /etc/timezone && apk del .fetch-deps; fi
 
 # 引入 composer
 COPY --from=composer/composer:latest /usr/bin/composer /usr/bin/composer
-# 引入 install-php-extensions 脚本 方便容器内安装扩展
-COPY --from=mlocati/php-extension-installer:latest /usr/bin/install-php-extensions /usr/local/bin/
+# 引入最新版 install-php-extensions，跟进 PHP 7.2 扩展支持
+COPY --from=ghcr.io/mlocati/install-php-extensions:latest /usr/bin/install-php-extensions /usr/local/bin/
 
 # 入口脚本在启动前清理残留的 PHP-FPM socket
 COPY ./scripts/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
@@ -39,20 +41,20 @@ RUN apk update && apk upgrade \
         then \
             echo "---------- Install PHP extensions ----------" \
             && PHP_EXTENSION_LIST="" \
-            && if [ -z "${EXTENSIONS##*,phalcon,*}" ]; then PHP_EXTENSION_LIST="psr-1.1.0"; fi \
+            && if [ -z "${EXTENSIONS##*,phalcon,*}" ]; then PHP_EXTENSION_LIST="psr:1.1.0"; fi \
             && for PHP_EXTENSION in $(printf '%s' "${PHP_EXTENSIONS}" | tr ',' ' '); do \
                 case "${PHP_EXTENSION}" in \
-                    redis) PHP_EXTENSION="redis-6.0.2" ;; \
-                    swoole) PHP_EXTENSION="swoole-4.8.13" ;; \
-                    xdebug) PHP_EXTENSION="xdebug-3.1.6" ;; \
-                    mongodb) PHP_EXTENSION="mongodb-1.16.2" ;; \
-                    amqp) PHP_EXTENSION="amqp-1.11.0" ;; \
-                    protobuf) PHP_EXTENSION="protobuf-3.24.4" ;; \
+                    redis) PHP_EXTENSION="redis:6.0.2" ;; \
+                    swoole) PHP_EXTENSION="swoole:4.8.13" ;; \
+                    xdebug) PHP_EXTENSION="xdebug:3.1.6" ;; \
+                    mongodb) PHP_EXTENSION="mongodb:1.16.2" ;; \
+                    amqp) PHP_EXTENSION="amqp:1.11.0" ;; \
+                    protobuf) PHP_EXTENSION="protobuf:3.24.4" ;; \
                     psr) \
                         if [ -z "${EXTENSIONS##*,phalcon,*}" ]; then continue; fi; \
-                        PHP_EXTENSION="psr-1.1.0" \
+                        PHP_EXTENSION="psr:1.1.0" \
                         ;; \
-                    phalcon) PHP_EXTENSION="phalcon-4.1.2" ;; \
+                    phalcon) PHP_EXTENSION="phalcon:4.1.2" ;; \
                 esac; \
                 PHP_EXTENSION_LIST="${PHP_EXTENSION_LIST} ${PHP_EXTENSION}"; \
             done \
